@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Youssef Grillade - Commande</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f0f0; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; display: flex; gap: 20px; flex-wrap: wrap; }
+        .menu { flex: 2; background: white; border-radius: 15px; padding: 20px; }
+        .panier { flex: 1.2; background: white; border-radius: 15px; padding: 20px; }
+        .tabs { display: flex; border-bottom: 2px solid #ddd; margin-bottom: 15px; }
+        .tab-btn { background: none; border: none; padding: 10px; cursor: pointer; font-weight: bold; width: 50%; }
+        .tab-btn.active { color: #d32f2f; border-bottom: 3px solid #d32f2f; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        h1 { color: #d32f2f; text-align: center; margin-bottom: 5px; }
+        h2 { margin: 20px 0 10px; border-bottom: 2px solid #d32f2f; }
+        .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+        .produit { background: #f9f9f9; border: 1px solid #ddd; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; }
+        .produit:hover { background: #ffd; }
+        .produit-prix { color: #d32f2f; font-weight: bold; }
+        .panier-ligne { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; flex-wrap: wrap; gap: 5px; }
+        .panier-quantite button { width: 25px; background: #d32f2f; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .total-general { background: #d32f2f; color: white; padding: 10px; text-align: center; margin: 15px 0; font-size: 20px; }
+        button.supprimer { background: #ff4444; color: white; border: none; padding: 5px 8px; border-radius: 5px; cursor: pointer; }
+        button.vider, button.payer { background: #555; color: white; border: none; padding: 10px; width: 100%; margin-top: 10px; cursor: pointer; }
+        button.payer { background: #28a745; font-weight: bold; }
+        .info-livraison input, .info-livraison select { width: 100%; padding: 8px; margin: 5px 0; border: 1px solid #ddd; border-radius: 5px; }
+        .historique-item { background: #f9f9f9; border-radius: 10px; padding: 10px; margin-bottom: 10px; border-left: 4px solid #d32f2f; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 20px; border-radius: 15px; width: 90%; max-width: 500px; max-height: 80vh; overflow-y: auto; }
+        .close { float: right; font-size: 24px; cursor: pointer; }
+        .modale-ligne { display: flex; justify-content: space-between; margin: 10px 0; }
+        .modale-quantite button { width: 30px; background: #d32f2f; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .info { background: #fff3cd; padding: 8px; margin-bottom: 15px; text-align: center; }
+        .btn-ajouter { background: #28a745; color: white; padding: 12px; width: 100%; border: none; border-radius: 8px; font-size: 16px; margin-top: 20px; cursor: pointer; }
+        @media (max-width: 768px) { .container { flex-direction: column; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="menu">
+        <h1>🍖 YOUSSEF GRILLADE</h1>
+        <h2>🥪 SANDWICHS</h2>
+        <div class="grille" id="sandwichs"></div>
+        <h2>🍽️ ASSIETTES</h2>
+        <div class="grille" id="assiettes"></div>
+        <h2>➕ SUPPLÉMENTS</h2>
+        <div class="grille" id="viandes"></div>
+        <h2>🥤 BOISSONS</h2>
+        <div class="grille" id="boissons"></div>
+        <h2>🍟 FRITES</h2>
+        <div class="grille" id="frites"></div>
+    </div>
+    <div class="panier">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('commande')">🛒 COMMANDE</button>
+            <button class="tab-btn" onclick="switchTab('historique')">📁 HISTORIQUE</button>
+        </div>
+        <div id="tab-commande" class="tab-content active">
+            <div class="info-livraison">
+                <input type="text" id="clientNom" placeholder="Nom client">
+                <input type="text" id="clientTel" placeholder="Téléphone">
+                <select id="typeCommande"><option>Sur place</option><option>À emporter</option><option>Livraison</option></select>
+            </div>
+            <div id="panierListe"></div>
+            <div class="total-general" id="totalPanier">0.00 €</div>
+            <button class="payer" onclick="payerCommande()">💵 PAYER</button>
+            <button class="vider" onclick="viderPanier()">🗑️ VIDER</button>
+        </div>
+        <div id="tab-historique" class="tab-content">
+            <div id="historique-list"></div>
+        </div>
+    </div>
+</div>
+
+<div id="modalSandwich" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="fermerModal()">&times;</span>
+        <h3>🍅 Sandwich personnalisable</h3>
+        <div class="info" id="infoPlaces"></div>
+        <div id="choixCat1"></div>
+        <div id="choixCat2"></div>
+        <div style="text-align:right; font-weight:bold; margin:15px 0;" id="prixModal">7.50 €</div>
+        <button class="btn-ajouter" id="btnAjouterPanier">➕ AJOUTER AU PANIER</button>
+    </div>
+</div>
+
+<script>
+    // ========== MENU ==========
+    const menu = {
+        sandwichs: [
+            { id: "s1", nom: "Sandwich normal simple", prix: 7.50 },
+            { id: "s2", nom: "Sandwich Steak", prix: 12.00 },
+            { id: "s3", nom: "Sandwich Cuisse poulet", prix: 9.00 },
+            { id: "s4", nom: "Sandwich Côtelette", prix: 10.00 }
+        ],
+        assiettes: [
+            { id: "a1", nom: "Assiette normale", prix: 13.00 },
+            { id: "a2", nom: "Assiette Steak", prix: 15.00 }
+        ],
+        viandes: [
+            { id: "v1", nom: "Bœuf", prix: 1.50 }, { id: "v2", nom: "Foie", prix: 1.50 },
+            { id: "v3", nom: "Poulet", prix: 1.50 }, { id: "v4", nom: "Kefta", prix: 2.00 },
+            { id: "v5", nom: "Merguez", prix: 2.00 }, { id: "v6", nom: "Rognon", prix: 2.00 },
+            { id: "v7", nom: "Côtelettes", prix: 4.00 }, { id: "v8", nom: "Cœur", prix: 5.00 },
+            { id: "v9", nom: "Supplément Steak", prix: 12.00 }
+        ],
+        boissons: [
+            { id: "b1", nom: "Eau", prix: 1.00 },
+            { id: "b2", nom: "Boisson (Petit)", prix: 1.50 },
+            { id: "b3", nom: "Boisson (Grand)", prix: 3.50 }
+        ],
+        frites: [
+            { id: "f1", nom: "Frite petite", prix: 2.00 },
+            { id: "f2", nom: "Frite moyenne", prix: 3.00 },
+            { id: "f3", nom: "Frite grande", prix: 5.00 }
+        ]
+    };
+
+    let panier = [];
+    let commandesArchivees = JSON.parse(localStorage.getItem('commandesArchivees') || '[]');
+
+    // Variables modale
+    let qtyCat1 = [0,0,0]; // Bœuf, Foie, Poulet
+    let qtyCat2 = [0,0,0]; // Kefta, Merguez, Rognon
+
+    // ========== AFFICHAGE MENU ==========
+    function afficherGrille(containerId, produits) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = "";
+        produits.forEach(p => {
+            const div = document.createElement("div");
+            div.className = "produit";
+            div.onclick = () => ajouterAuPanier(p);
+            div.innerHTML = `<div><strong>${p.nom}</strong></div><div class="produit-prix">${p.prix.toFixed(2)}€</div>`;
+            container.appendChild(div);
+        });
+    }
+
+    function afficherTout() {
+        afficherGrille("sandwichs", menu.sandwichs);
+        afficherGrille("assiettes", menu.assiettes);
+        afficherGrille("viandes", menu.viandes);
+        afficherGrille("boissons", menu.boissons);
+        afficherGrille("frites", menu.frites);
+        // Ajouter le bouton pour sandwich personnalisable
+        const swCont = document.getElementById("sandwichs");
+        const btnPerso = document.createElement("div");
+        btnPerso.className = "produit";
+        btnPerso.onclick = () => ouvrirModal();
+        btnPerso.innerHTML = `<div><strong>🥪 Sandwich personnalisable</strong></div><div class="produit-prix">7.50€ base</div>`;
+        swCont.prepend(btnPerso);
+    }
+
+    // ========== MODALE ==========
+    function ouvrirModal() {
+        qtyCat1 = [0,0,0];
+        qtyCat2 = [0,0,0];
+        afficherModal();
+        document.getElementById("modalSandwich").style.display = "flex";
+    }
+
+    function afficherModal() {
+        const container1 = document.getElementById("choixCat1");
+        const container2 = document.getElementById("choixCat2");
+        container1.innerHTML = "<h4>Catégorie 1 (Bœuf, Foie, Poulet) - 1 place</h4>";
+        container2.innerHTML = "<h4>Catégorie 2 (Kefta, Merguez, Rognon) - 2 places</h4>";
+        const items1 = ["Bœuf", "Foie", "Poulet"];
+        const items2 = ["Kefta", "Merguez", "Rognon"];
+        items1.forEach((nom, idx) => {
+            const div = document.createElement("div");
+            div.className = "modale-ligne";
+            div.innerHTML = `<span>${nom} (1.50€)</span>
+                <div class="modale-quantite">
+                    <button onclick="changerQte(1,${idx},-1)">-</button>
+                    <span id="q1_${idx}">0</span>
+                    <button onclick="changerQte(1,${idx},1)">+</button>
+                </div>`;
+            container1.appendChild(div);
+        });
+        items2.forEach((nom, idx) => {
+            const div = document.createElement("div");
+            div.className = "modale-ligne";
+            div.innerHTML = `<span>${nom} (2.00€)</span>
+                <div class="modale-quantite">
+                    <button onclick="changerQte(2,${idx},-1)">-</button>
+                    <span id="q2_${idx}">0</span>
+                    <button onclick="changerQte(2,${idx},1)">+</button>
+                </div>`;
+            container2.appendChild(div);
+        });
+        calculerPrixModal();
+    }
+
+    function changerQte(cat, idx, delta) {
+        if (cat === 1) {
+            let newVal = qtyCat1[idx] + delta;
+            if (newVal < 0) newVal = 0;
+            qtyCat1[idx] = newVal;
+            document.getElementById(`q1_${idx}`).innerText = newVal;
+        } else {
+            let newVal = qtyCat2[idx] + delta;
+            if (newVal < 0) newVal = 0;
+            qtyCat2[idx] = newVal;
+            document.getElementById(`q2_${idx}`).innerText = newVal;
+        }
+        calculerPrixModal();
+    }
+
+    function calculerPrixModal() {
+        let totalPlaces = 0;
+        let toutesBrochettes = [];
+        for (let i=0; i<3; i++) {
+            for (let j=0; j<qtyCat1[i]; j++) {
+                toutesBrochettes.push({ prix: 1.50, places: 1 });
+                totalPlaces += 1;
+            }
+        }
+        for (let i=0; i<3; i++) {
+            for (let j=0; j<qtyCat2[i]; j++) {
+                toutesBrochettes.push({ prix: 2.00, places: 2 });
+                totalPlaces += 2;
+            }
+        }
+        let supplement = 0;
+        let info = `Places utilisées : ${totalPlaces} / 4. `;
+        if (totalPlaces > 4) {
+            toutesBrochettes.sort((a,b) => a.prix - b.prix);
+            let coutTotal = toutesBrochettes.reduce((s,b) => s + b.prix, 0);
+            let placesOffertes = 0;
+            let coutOffert = 0;
+            for (let b of toutesBrochettes) {
+                if (placesOffertes + b.places <= 4) {
+                    coutOffert += b.prix;
+                    placesOffertes += b.places;
+                } else break;
+            }
+            supplement = coutTotal - coutOffert;
+            info += `Dépassement de ${totalPlaces-4} places. Supplément : ${supplement.toFixed(2)}€.`;
+        } else {
+            info += `Vous pouvez ajouter ${4-totalPlaces} place(s).`;
+        }
+        const total = 7.50 + supplement;
+        document.getElementById("prixModal").innerText = total.toFixed(2) + " €";
+        document.getElementById("infoPlaces").innerHTML = info;
+        return total;
+    }
+
+    function ajouterSandwich() {
+        let totalPlaces = 0;
+        let liste = [];
+        for (let i=0; i<3; i++) {
+            if (qtyCat1[i] > 0) {
+                liste.push(`${qtyCat1[i]}x ${["Bœuf","Foie","Poulet"][i]}`);
+                totalPlaces += qtyCat1[i] * 1;
+            }
+        }
+        for (let i=0; i<3; i++) {
+            if (qtyCat2[i] > 0) {
+                liste.push(`${qtyCat2[i]}x ${["Kefta","Merguez","Rognon"][i]}`);
+                totalPlaces += qtyCat2[i] * 2;
+            }
+        }
+        if (totalPlaces === 0) {
+            alert("Veuillez choisir au moins une brochette.");
+            return;
+        }
+        // Recalcul du prix final
+        let toutesBrochettes = [];
+        for (let i=0; i<3; i++) {
+            for (let j=0; j<qtyCat1[i]; j++) toutesBrochettes.push({ prix: 1.50, places: 1 });
+        }
+        for (let i=0; i<3; i++) {
+            for (let j=0; j<qtyCat2[i]; j++) toutesBrochettes.push({ prix: 2.00, places: 2 });
+        }
+        let supplement = 0;
+        if (totalPlaces > 4) {
+            toutesBrochettes.sort((a,b) => a.prix - b.prix);
+            let coutTotal = toutesBrochettes.reduce((s,b) => s + b.prix, 0);
+            let placesOffertes = 0;
+            let coutOffert = 0;
+            for (let b of toutesBrochettes) {
+                if (placesOffertes + b.places <= 4) {
+                    coutOffert += b.prix;
+                    placesOffertes += b.places;
+                } else break;
+            }
+            supplement = coutTotal - coutOffert;
+        }
+        const prixFinal = 7.50 + supplement;
+        const nom = `Sandwich perso (${liste.join(', ')}) - ${totalPlaces} places`;
+        panier.push({ id: Date.now()+Math.random(), nom: nom, prix: prixFinal, quantite: 1 });
+        fermerModal();
+        afficherPanier();
+    }
+
+    function fermerModal() {
+        document.getElementById("modalSandwich").style.display = "none";
+    }
+
+    // ========== GESTION PANIER ==========
+    function ajouterAuPanier(p) {
+        let existant = panier.find(i => i.id === p.id);
+        if (existant) existant.quantite++;
+        else panier.push({ id: p.id, nom: p.nom, prix: p.prix, quantite: 1 });
+        afficherPanier();
+    }
+
+    function modifierQuantite(id, delta) {
+        let item = panier.find(i => i.id === id);
+        if (item) {
+            let newQ = item.quantite + delta;
+            if (newQ <= 0) panier = panier.filter(i => i.id !== id);
+            else item.quantite = newQ;
+            afficherPanier();
+        }
+    }
+
+    function supprimerArticle(id) { panier = panier.filter(i => i.id !== id); afficherPanier(); }
+    function viderPanier() { panier = []; afficherPanier(); }
+
+    function afficherPanier() {
+        const cont = document.getElementById("panierListe");
+        if (panier.length === 0) { cont.innerHTML = "<div>Panier vide</div>"; document.getElementById("totalPanier").innerHTML = "0.00 €"; return; }
+        let html = "";
+        let total = 0;
+        panier.forEach(item => {
+            total += item.prix * item.quantite;
+            html += `<div class="panier-ligne">
+                        <div><strong>${item.nom}</strong> (${item.prix.toFixed(2)}€ x ${item.quantite})</div>
+                        <div class="panier-quantite">
+                            <button onclick="modifierQuantite('${item.id}', -1)">-</button>
+                            ${item.quantite}
+                            <button onclick="modifierQuantite('${item.id}', 1)">+</button>
+                            <button class="supprimer" onclick="supprimerArticle('${item.id}')">🗑️</button>
+                        </div>
+                     </div>`;
+        });
+        cont.innerHTML = html;
+        document.getElementById("totalPanier").innerHTML = total.toFixed(2) + " €";
+    }
+
+    // ========== PAIEMENT ET HISTORIQUE ==========
+    function payerCommande() {
+        if (panier.length === 0) { alert("Panier vide"); return; }
+        const nom = document.getElementById('clientNom').value || "Anonyme";
+        const tel = document.getElementById('clientTel').value || "";
+        const type = document.getElementById('typeCommande').options[document.getElementById('typeCommande').selectedIndex].text;
+        const total = panier.reduce((s,i) => s + i.prix * i.quantite, 0);
+        const commande = {
+            id: Date.now(),
+            date: new Date().toLocaleString(),
+            client: { nom, tel },
+            type,
+            articles: JSON.parse(JSON.stringify(panier)),
+            total
+        };
+        commandesArchivees.unshift(commande);
+        localStorage.setItem('commandesArchivees', JSON.stringify(commandesArchivees));
+        alert(`💰 Paiement ${total.toFixed(2)}€ effectué. Merci !`);
+        panier = [];
+        afficherPanier();
+        afficherHistorique();
+    }
+
+    function afficherHistorique() {
+        const cont = document.getElementById("historique-list");
+        if (commandesArchivees.length === 0) { cont.innerHTML = "<div>Aucune commande</div>"; return; }
+        let html = '';
+        commandesArchivees.forEach(cmd => {
+            let arts = '';
+            cmd.articles.forEach(a => arts += `<div>• ${a.nom} x ${a.quantite} = ${(a.prix*a.quantite).toFixed(2)}€</div>`);
+            html += `<div class="historique-item">
+                        <div><strong>📅 ${cmd.date}</strong> | ${cmd.client.nom} | ${cmd.type} | 💰 ${cmd.total.toFixed(2)}€</div>
+                        ${arts}
+                        <button onclick="supprimerCommande(${cmd.id})">❌ Supprimer</button>
+                    </div>`;
+        });
+        cont.innerHTML = html;
+    }
+
+    function supprimerCommande(id) {
+        commandesArchivees = commandesArchivees.filter(c => c.id !== id);
+        localStorage.setItem('commandesArchivees', JSON.stringify(commandesArchivees));
+        afficherHistorique();
+    }
+
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        if (tab === 'commande') {
+            document.querySelector('.tab-btn:first-child').classList.add('active');
+            document.getElementById('tab-commande').classList.add('active');
+            document.getElementById('tab-historique').classList.remove('active');
+        } else {
+            document.querySelector('.tab-btn:last-child').classList.add('active');
+            document.getElementById('tab-commande').classList.remove('active');
+            document.getElementById('tab-historique').classList.add('active');
+            afficherHistorique();
+        }
+    }
+
+    // ========== INITIALISATION ==========
+    window.onload = () => {
+        afficherTout();
+        afficherPanier();
+        afficherHistorique();
+        document.getElementById("btnAjouterPanier").onclick = () => ajouterSandwich();
+    };
+</script>
+</body>
+</html>
